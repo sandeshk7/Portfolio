@@ -37,3 +37,6 @@ UNSLOP-REPORT.md
 .vite/
 _previous/
 _models/
+
+.vercel
+.env*

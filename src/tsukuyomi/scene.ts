@@ -42,14 +42,14 @@ float eye(vec2 q, float spin) {
     // Fold the circle into three, so one tomoe is drawn three times.
     float turn = ang - spin * (mod(k, 2.0) < 0.5 ? 1.0 : -0.7) - k * 1.05;
     float a = mod(turn, 2.0944) - 0.6;
-    float size = 0.06 + k * 0.006;
+    float size = 0.083 + k * 0.006;
     vec2 head = vec2(len * cos(a) - ring, len * sin(a));
     mark = max(mark, smoothstep(size + px, size - px, length(head)));
-    // The tail sweeps along the ring, thinning and drifting outwards.
-    float reach = 0.22 / ring + 0.28, along = a / reach;
-    float tail = size * 0.92 * (1.0 - along);
-    float off = abs(len - ring - size * (0.1 + 1.15 * along * along));
-    mark = max(mark, smoothstep(tail + px, tail - px, off) * step(0.0, along) * step(along, 1.0));
+    // The tail sweeps along the ring, its outer edge level with the head, to a curved point.
+    float reach = 0.112 / ring + 0.065, along = clamp(a / reach, 0.0, 1.0);
+    float tail = size * mix(1.0, 0.03, pow(along, 0.72));
+    vec2 off = vec2((a - along * reach) * len, len - ring - (size - tail) * (1.0 + 0.22 * along * along));
+    mark = max(mark, smoothstep(tail + px, tail - px, length(off)));
   }
   return mark;
 }

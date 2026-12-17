@@ -17,10 +17,12 @@ interface Props {
   className?: string;
   /** A character for the centre, in place of the spiral. */
   mark?: string;
+  /** Circles round the trigrams in place of the two crossed squares. */
+  round?: boolean;
 }
 
 /** The forbidden seal: two rings of script, eight trigrams and a spiral. */
-export default function Seal({ className, mark }: Props) {
+export default function Seal({ className, mark, round }: Props) {
   return (
     <svg viewBox="-200 -200 400 400" className={className} fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
       <circle r="197" />
@@ -32,8 +34,9 @@ export default function Seal({ className, mark }: Props) {
         </g>
       </g>
       <g className="animate-turn-back">
-        <path d={star(150, 0)} strokeWidth="0.8" />
-        <path d={star(150, 45)} strokeWidth="0.8" />
+        {round
+          ? <><circle r="150" strokeWidth="0.8" /><circle r="110" strokeWidth="0.8" /></>
+          : <><path d={star(150, 0)} strokeWidth="0.8" /><path d={star(150, 45)} strokeWidth="0.8" /></>}
         <g strokeWidth="4">
           {TRIGRAMS.map((bars, i) => (
             <g key={bars} transform={`rotate(${i * 45 + 22.5})`}>

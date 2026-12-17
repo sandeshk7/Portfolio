@@ -14,8 +14,8 @@ export const profile = {
   tagline: ['Every pixel has a purpose.', 'Every creation leaves a mark.'],
   intro: 'I help transform concepts into working systems through hands-on prototyping, experimentation and testing.',
   email: 'sandesh@aparajitworks.com',
-  /** Put a photo in public/ and write its path here, such as './portrait.jpg'. Empty shows the drawn portrait. */
-  photo: '',
+  /** The portrait in About. Its moving eyes are traced over this picture in components/Portrait.tsx. */
+  photo: './portrait.webp',
 };
 
 export const sections = [

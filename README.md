@@ -15,13 +15,9 @@ npm run build      # type-checks, then builds dist/
 All text, skills, projects, timeline entries, services and links are in `src/content.ts`.
 
 - **GitHub:** fill in the empty address in `socials`. Links without an address stay hidden.
-- **Photo:** put it in `public/` and set `profile.photo`, for example `'./portrait.jpg'`. Until then a drawn portrait shows.
+- **Portrait:** `public/portrait.webp`, with a transparent background. The moving eyes are traced over it in `src/components/Portrait.tsx`, so a different picture needs new outlines.
 - **Skills:** each nature in `natures` is one card with its own `skills` list.
 - **Projects:** add a screenshot (1280 by 800) to `public/work/` and an entry to `projects`.
-
-## Contact form
-
-Without setup, the form opens the visitor's email app with the message filled in. To send straight from the page, copy `.env.example` to `.env.local` and set `VITE_FORM_ENDPOINT` to a service that accepts a JSON POST, such as a Formspree form. For GitHub Pages, set the same variable in the build step of `.github/workflows/deploy.yml`.
 
 ## Where things are
 
@@ -32,7 +28,7 @@ src/
 ├── tsukuyomi/      the God Tree (paint.ts) and the moon shader (scene.ts)
 ├── components/     seal, buttons, navigation, cursor, particles
 ├── sections/       one file per section
-└── lib/            active section, form sending
+└── lib/            active section, seal outlines
 public/work/        project screenshots
 ```
 
@@ -42,4 +38,6 @@ Japanese text uses a cut-down Noto Serif JP. Characters outside the ones already
 
 ## Deploy
 
-Pushing to `main` builds and publishes to GitHub Pages through the included workflow (Settings → Pages → Source → GitHub Actions).
+The live site is on Vercel: `vercel deploy --prod`. `.github/workflows/deploy.yml` can also publish it to GitHub Pages.
+
+When the domain changes, update the addresses in the `<head>` of `index.html`.
