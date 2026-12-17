@@ -1,0 +1,34 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Portfolio of Sandesh Khatiwada: The Reaper's Seal.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "unslop:audit": "npx -y unslop-mcp@latest audit .",
+    "unslop:plan": "npx -y unslop-mcp@latest refactor-plan . --report UNSLOP-REPORT.md",
+    "21st:search": "npx @21st-dev/cli search \"project card\"",
+    "21st:generate": "npx @21st-dev/cli generate \"a project showcase card with tags and links\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.94.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^6.0.0"
+  }
+}

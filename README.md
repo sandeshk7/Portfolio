@@ -43,4 +43,3 @@ Japanese text uses a cut-down Noto Serif JP. Characters outside the ones already
 ## Deploy
 
 Pushing to `main` builds and publishes to GitHub Pages through the included workflow (Settings → Pages → Source → GitHub Actions).
-# Portfolio
