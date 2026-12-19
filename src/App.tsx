@@ -40,8 +40,11 @@ export default function App() {
         <Contact />
       </main>
       <Footer />
-      <SealMeter />
-      <MotionToggle />
+      {/* The floating controls, in a landmark of their own so screen readers can find them. */}
+      <aside aria-label="Page controls">
+        <SealMeter />
+        <MotionToggle />
+      </aside>
     </MotionConfig>
   );
 }

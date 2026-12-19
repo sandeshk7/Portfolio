@@ -128,8 +128,18 @@ export function mountScene(canvas: HTMLCanvasElement, { presence = 1, centre }: 
   if (!gl) return null;
   const art = paintTree(), soft = soften(art);
   let at: Record<string, WebGLUniformLocation | null> = {};
+  // Nothing is drawn until the shader is built; see build().
+  let ready = false, alive = true;
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
 
-  const setup = () => {
+  /**
+   * Starts compiling the shader and returns at once. The shader is large, and asking whether it
+   * linked forces the browser to finish compiling on the spot, which froze the page for hundreds of
+   * milliseconds. With KHR_parallel_shader_compile we poll each frame until the GPU process is done;
+   * without it we still wait a frame, so the work lands in its own task, away from page start-up.
+   */
+  const build = () => {
+    ready = false;
     const program = gl.createProgram()!;
     for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
       const shader = gl.createShader(type)!;
@@ -138,6 +148,21 @@ export function mountScene(canvas: HTMLCanvasElement, { presence = 1, centre }: 
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
+    const wait = () => {
+      if (!alive || gl.isContextLost()) return;
+      if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+        requestAnimationFrame(wait);
+        return;
+      }
+      if (!setup(program)) return;
+      ready = true;
+      resize();
+      update();
+    };
+    requestAnimationFrame(wait);
+  };
+
+  const setup = (program: WebGLProgram) => {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
     gl.useProgram(program);
     at = Object.fromEntries(['res', 'time', 'reveal', 'presence', 'height', 'point', 'tree0', 'glow'].map((n) => [n, gl.getUniformLocation(program, n)]));
@@ -160,12 +185,12 @@ export function mountScene(canvas: HTMLCanvasElement, { presence = 1, centre }: 
     gl.uniform1f(at.presence, presence);
     return true;
   };
-  if (!setup()) return null;
 
   let frame = 0, last = 0, time = 8, reveal = 0, started = false, visible = false, slow = 0, quality = 1;
   const point = { x: 0, y: 0, tx: 0, ty: 0 };
 
   const draw = () => {
+    if (!ready) return;
     gl.uniform2f(at.res, canvas.width, canvas.height);
     gl.uniform1f(at.time, time);
     gl.uniform1f(at.reveal, reveal);
@@ -222,12 +247,7 @@ export function mountScene(canvas: HTMLCanvasElement, { presence = 1, centre }: 
     e.preventDefault();
     cancelAnimationFrame(frame);
   };
-  const restored = () => {
-    if (setup()) {
-      resize();
-      update();
-    }
-  };
+  const restored = () => build();
 
   const sizes = new ResizeObserver(resize);
   const views = new IntersectionObserver(([entry]) => {
@@ -241,6 +261,7 @@ export function mountScene(canvas: HTMLCanvasElement, { presence = 1, centre }: 
   calm.addEventListener('change', update);
   canvas.addEventListener('webglcontextlost', lost);
   canvas.addEventListener('webglcontextrestored', restored);
+  build();
 
   return {
     begin(instant) {
@@ -251,6 +272,7 @@ export function mountScene(canvas: HTMLCanvasElement, { presence = 1, centre }: 
       }
     },
     destroy() {
+      alive = false;
       cancelAnimationFrame(frame);
       sizes.disconnect();
       views.disconnect();
