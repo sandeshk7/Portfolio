@@ -56,7 +56,10 @@ function SpiralSeal({ className }: { className?: string }) {
 }
 
 
-/** The footer scroll in Three.js: it unrolls as the footer scrolls into view. Whatever is passed in sits on the paper once it is open. */
+// A low band: room for the row of link seals and little more.
+const HEIGHT = 'h-[9.6rem] md:h-[10.4rem] lg:h-[12rem]';
+
+/** The footer scroll in Three.js: it unrolls as the footer scrolls into view. Whatever is passed in (the row of link seals) sits in the middle of the paper once it is open. */
 export default function SealScroll({ children }: { children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -82,8 +85,8 @@ export default function SealScroll({ children }: { children: ReactNode }) {
   if (flat) return <FlatScroll>{children}</FlatScroll>;
 
   return (
-    <div ref={host} className="relative mx-auto h-[24rem] w-full max-w-6xl md:h-[26rem] lg:h-[30rem]">
-      {/* The links in one straight row across the seal's heart. The scene places, scales and shows it once the seal is unrolled. */}
+    <div ref={host} className={`relative mx-auto w-full max-w-6xl ${HEIGHT}`}>
+      {/* The row of link seals. The scene pins it to the middle of the paper, shrinks it a little if the paper is too narrow, and shows it once the roll has passed. */}
       <div ref={overlay} inert className="absolute left-1/2 top-1/2 w-max -translate-x-1/2 -translate-y-1/2 opacity-0">
         {children}
       </div>
@@ -96,18 +99,20 @@ function FlatScroll({ children }: { children: ReactNode }) {
   return (
     <div className="relative mx-auto flex w-full max-w-6xl items-stretch drop-shadow-[0_0_40px_rgb(113_56_168/0.25)]">
       <Roller />
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-8 overflow-hidden border-y border-chakra bg-[radial-gradient(ellipse_at_center,var(--color-charcoal),var(--color-shadow)_70%)] px-6 py-10 md:flex-row md:justify-between md:gap-6 md:px-10">
+      <div className="relative flex flex-1 items-center justify-center gap-6 border-y border-chakra bg-[radial-gradient(ellipse_at_center,var(--color-charcoal),var(--color-shadow)_70%)] px-4 py-2 xl:justify-between md:px-8">
         {/* Faint fibres in the paper. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60 [background:repeating-linear-gradient(90deg,transparent_0_3px,rgb(166_108_255/0.03)_3px_4px)]" />
-        <div className="relative hidden items-center gap-5 lg:flex">
-          <ScriptBlock heights={BLOCKS[0]} seed={1} />
-          <ScriptBlock heights={BLOCKS[1]} seed={2} />
-        </div>
-        <div className="relative flex flex-col items-center gap-4">
+        <SpiralSeal className="relative hidden size-32 shrink-0 animate-[turn_40s_linear_infinite] drop-shadow-[0_0_10px_rgb(166_108_255/0.5)] xl:block" />
+        <div className="relative hidden items-center gap-4 2xl:flex">
           <SquareMark />
-          {children}
+          <ScriptBlock heights={BLOCKS[0].slice(0, 8)} seed={1} />
         </div>
-        <SpiralSeal className="relative -mb-10 w-56 shrink-0 animate-[turn_40s_linear_infinite] md:-my-10 drop-shadow-[0_0_14px_rgb(166_108_255/0.55)] motion-reduce:animate-none sm:w-64 lg:w-72" />
+        <div className="relative shrink-0 py-2">{children}</div>
+        <div className="relative hidden items-center gap-4 2xl:flex">
+          <ScriptBlock heights={BLOCKS[1].slice(0, 8)} seed={2} />
+          <SquareMark />
+        </div>
+        <SpiralSeal className="relative hidden size-32 shrink-0 animate-[turn_40s_linear_infinite_reverse] drop-shadow-[0_0_10px_rgb(166_108_255/0.5)] xl:block" />
       </div>
       <Roller />
     </div>

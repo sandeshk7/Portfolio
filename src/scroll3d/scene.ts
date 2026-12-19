@@ -1,9 +1,9 @@
 /**
  * The footer scroll in Three.js, faced straight on. The paper is wound into a roll at its right
  * edge; as the visitor scrolls the footer into view the roll travels left and the paper
- * unwinds, and scrolling back up winds it again. On the paper, lines of script radiate from a
- * circle that holds the turning Eight Trigrams Seal. The HTML passed in (the links) is laid
- * over the paper where the scene leaves room, and only once the scroll is open.
+ * unwinds, and scrolling back up winds it again. The HTML passed in (the row of link seals) sits
+ * in the middle of the paper once the roll has passed it, with lines of script radiating from it.
+ * On wide paper a turning Eight Trigrams Seal, bound in rope, sits either side of it.
  * It stops when off screen, and shows the scroll open and still while motion is off (lib/motion.ts).
  */
 import * as THREE from 'three';
@@ -27,31 +27,38 @@ export interface ScrollScene {
   destroy(): void;
 }
 
+interface Circle { x: number; y: number; r: number }
 interface Plan {
   w: number; h: number;
-  seal: { x: number; y: number; r: number };
+  /** The row of link seals, in the middle: its centre and half its width (r) and height (rh). */
+  hub: Circle & { rh: number };
+  /** The seals either side of it: none when the paper is too narrow to hold them clear of the wheel. */
+  seals: Circle[];
 }
 
-/** How far out from the seal's centre its clear heart reaches, where the links sit, as a share of its radius. */
-export const HEART = 0.55;
+/** How far out from a seal's centre its open heart reaches, as a share of its radius. */
+const HEART = 0.55;
 
-/** Where things sit on the paper, in px from its top-left corner: the seal in the middle, as large as the borders allow. */
-function plan(w: number, h: number): Plan {
-  // Room inside the borders for the rope that binds the seal, as well as the seal itself.
-  const r = Math.min(h / 2 - BORDER - 24, w * 0.46);
-  return { w, h, seal: { x: w / 2, y: h / 2, r } };
+/** Where things sit on the paper, in px from its top-left corner. `hubR` and `hubRh` are half the row's width and height. */
+function plan(w: number, h: number, hubR: number, hubRh: number): Plan {
+  const hub = { x: w / 2, y: h / 2, r: hubR, rh: hubRh };
+  // As large as the borders allow, with room inside them for the rope.
+  const r = h / 2 - BORDER - 16;
+  const seals = [0.15, 0.85].map((f) => ({ x: w * f, y: h / 2, r }));
+  // Keep them only if they clear the row with room to spare.
+  return { w, h, hub, seals: w * 0.35 > hubR + r + 30 ? seals : [] };
 }
 
 /** The paper's face: dark ground, red borders, and rays of script from the circle. */
 function paintPaper(p: Plan, scale: number) {
-  const { w, h, seal } = p;
+  const { w, h, hub, seals } = p;
   const c = document.createElement('canvas');
   c.width = Math.round(w * scale);
   c.height = Math.round(h * scale);
   const g = c.getContext('2d')!;
   g.scale(scale, scale);
 
-  const wash = g.createRadialGradient(seal.x, seal.y, 0, seal.x, seal.y, Math.max(w, h) * 0.7);
+  const wash = g.createRadialGradient(hub.x, hub.y, 0, hub.x, hub.y, Math.max(w, h) * 0.7);
   wash.addColorStop(0, '#221a2c');
   wash.addColorStop(1, '#0f0c13');
   g.fillStyle = wash;
@@ -59,7 +66,7 @@ function paintPaper(p: Plan, scale: number) {
   g.fillStyle = 'rgba(166,108,255,0.03)';
   for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1, h);
 
-  // Rays of script, clipped to inside the borders.
+  // Rays of script from behind the row of links, clipped to inside the borders.
   g.save();
   g.beginPath();
   g.rect(BORDER + 6, BORDER + 6, w - BORDER * 2 - 12, h - BORDER * 2 - 12);
@@ -67,17 +74,20 @@ function paintPaper(p: Plan, scale: number) {
   g.fillStyle = 'rgba(166,108,255,0.78)';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const size = Math.max(9, Math.min(13, seal.r * 0.11));
+  const size = Math.max(9, Math.min(12, h * 0.075));
   g.font = `900 ${size}px ${FONT}`;
   const rays = 28, reach = Math.hypot(w, h);
+  // No script under the row of links, a seal or its rope.
+  const clearOf = (x: number, y: number) =>
+    (Math.abs(x - hub.x) > hub.r + 8 || Math.abs(y - hub.y) > hub.rh + 8) && seals.every((s) => Math.hypot(x - s.x, y - s.y) > s.r + 22);
   for (let i = 0; i < rays; i++) {
     const a = (i / rays) * Math.PI * 2 + 0.06;
     g.save();
-    g.translate(seal.x, seal.y);
+    g.translate(hub.x, hub.y);
     g.rotate(a);
     // Alternate rays start a little further out, as a brush would leave them.
-    // They start clear of the rope round the seal, so the two never overlap.
-    for (let d = seal.r + 30 + (i % 2) * size, n = 0; d < reach; d += size * 1.15, n++) {
+    for (let d = 20 + (i % 2) * size, n = 0; d < reach; d += size * 1.15, n++) {
+      if (!clearOf(hub.x + d * Math.cos(a), hub.y + d * Math.sin(a))) continue;
       g.save();
       g.translate(d, 0);
       g.rotate(Math.PI / 2);
@@ -88,12 +98,14 @@ function paintPaper(p: Plan, scale: number) {
   }
   g.restore();
 
-  // A faint circle under the rope that binds the seal, like the groove it has worn in the paper.
+  // A faint circle under each seal's rope, like the groove it has worn in the paper.
   g.strokeStyle = 'rgba(166,108,255,0.35)';
   g.lineWidth = 2;
-  g.beginPath();
-  g.arc(seal.x, seal.y, seal.r + 6, 0, Math.PI * 2);
-  g.stroke();
+  for (const s of seals) {
+    g.beginPath();
+    g.arc(s.x, s.y, s.r + 6, 0, Math.PI * 2);
+    g.stroke();
+  }
 
   // Red borders, top and bottom, with a thin purple rule inside them.
   g.fillStyle = '#6e0b1f';
@@ -105,7 +117,7 @@ function paintPaper(p: Plan, scale: number) {
   return c;
 }
 
-/** The seal, drawn from the same spike outlines as the intro (which are themselves script) round an open heart for the links. No separate ring of script: it would sit on top of the spikes. */
+/** A seal, drawn from the same spike outlines as the intro (which are themselves script) round an open heart. No separate ring of script: it would sit on top of the spikes. */
 function paintSeal(px: number, blur = 0) {
   const c = document.createElement('canvas');
   c.width = c.height = px;
@@ -113,7 +125,7 @@ function paintSeal(px: number, blur = 0) {
   if (blur) g.filter = `blur(${blur}px)`;
   g.translate(px / 2, px / 2);
   g.scale(px / 426, px / 426);
-  // The heart, where the spiral would be: left open to the paper, with a ring round it for the links.
+  // The heart, where the spiral would be: left open to the paper, with a ring round it.
   const heart = 213 * HEART;
   g.strokeStyle = PHANTOM;
   g.lineWidth = 4;
@@ -196,25 +208,28 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
   roll.add(rod, ...caps, ...knobs);
   rig.add(roll);
 
-  // The seal, with a soft blurred copy behind it for the glow.
-  const sealMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false });
-  const haloMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending });
-  const seal = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sealMat);
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMat);
-  rig.add(halo, seal);
-
-  // The rope that binds the seal: two strands twisted round each other, laid in a ring round it.
-  const ropeMat = new THREE.MeshStandardMaterial({ color: '#8f1a2c', roughness: 0.75, metalness: 0.05, emissive: '#29153f', emissiveIntensity: 0.5, transparent: true });
-  const rope = new THREE.Group();
-  rig.add(rope);
-  /** Rebuilds the rope's strands to fit a seal of radius `ring`. */
-  const knot = (ring: number) => {
+  // The two seals, each with a soft blurred copy behind it for the glow. Each has its own
+  // materials, so each can fade in as the roll passes it.
+  const ropeLook = { color: '#8f1a2c', roughness: 0.75, metalness: 0.05, emissive: '#29153f', emissiveIntensity: 0.5, transparent: true };
+  const sealSets = [0, 1].map(() => {
+    const sealMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false });
+    const haloMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false, blending: THREE.AdditiveBlending });
+    const ropeMat = new THREE.MeshStandardMaterial(ropeLook);
+    const seal = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sealMat);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMat);
+    // The rope that binds the seal: two strands twisted round each other, laid in a ring round it.
+    const rope = new THREE.Group();
+    rig.add(halo, seal, rope);
+    return { seal, halo, rope, sealMat, haloMat, ropeMat };
+  });
+  /** Rebuilds a rope's strands to fit a seal of radius `ring`. */
+  const knot = (rope: THREE.Group, mat: THREE.Material, ring: number) => {
     rope.children.forEach((m) => (m as THREE.Mesh).geometry.dispose());
     rope.clear();
-    const strand = Math.max(3, ring * 0.026);
+    const strand = Math.max(2.5, ring * 0.03);
     const turns = Math.round((Math.PI * 2 * ring) / (strand * 6));
     [0, Math.PI].forEach((phase) => {
-      rope.add(new THREE.Mesh(new THREE.TubeGeometry(new Strand(ring, strand, turns, phase), turns * 12, strand * 1.1, 8, true), ropeMat));
+      rope.add(new THREE.Mesh(new THREE.TubeGeometry(new Strand(ring, strand, turns, phase), turns * 12, strand * 1.1, 8, true), mat));
     });
   };
 
@@ -226,11 +241,15 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
   const anchor = new THREE.Vector3();
 
   const paintSealTextures = () => {
-    sealMat.map?.dispose();
-    haloMat.map?.dispose();
-    sealMat.map = texture(paintSeal(1024));
-    haloMat.map = texture(paintSeal(512, 10));
-    sealMat.needsUpdate = haloMat.needsUpdate = true;
+    // Small seals now, so smaller textures do; both seals share them.
+    sealSets[0].sealMat.map?.dispose();
+    sealSets[0].haloMat.map?.dispose();
+    const face = texture(paintSeal(512)), glow = texture(paintSeal(256, 6));
+    for (const s of sealSets) {
+      s.sealMat.map = face;
+      s.haloMat.map = glow;
+      s.sealMat.needsUpdate = s.haloMat.needsUpdate = true;
+    }
   };
 
   const resize = () => {
@@ -242,13 +261,11 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
     camera.position.set(0, 0, h / 2 / Math.tan((camera.fov * Math.PI) / 360));
     camera.updateProjectionMatrix();
 
-    const paperW = w - 2 * Math.min(28, w * 0.04) - CORE * 4, paperH = h * 0.8;
-    // The links sit in the seal's heart, so the overlay is scaled to fit that circle once it is measured.
-    p = plan(paperW, paperH);
-    // The pill of links is scaled to span the heart's width; its round ends keep it inside the ring.
-    // It stays inside the heart, clear of the spikes, down to half size; only on the narrowest phones does it reach past.
-    const fit = (p.seal.r * HEART * 2 * 0.98) / overlay.offsetWidth;
-    overlay.style.scale = String(Math.min(1.2, Math.max(0.5, fit)));
+    const paperW = w - 2 * Math.min(28, w * 0.04) - CORE * 4, paperH = h * 0.86;
+    // The row of link seals keeps its CSS size, shrunk only as far as needed to fit narrow paper (to 3/4 at most).
+    const fit = Math.min(1, Math.max(0.75, (paperW - 8) / overlay.offsetWidth));
+    overlay.style.scale = String(fit);
+    p = plan(paperW, paperH, (overlay.offsetWidth * fit) / 2, (overlay.offsetHeight * fit) / 2);
     faceMat.map?.dispose();
     faceMat.map = texture(paintPaper(p, Math.min(devicePixelRatio, 2)));
     faceMat.needsUpdate = true;
@@ -257,10 +274,15 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
     rod.scale.set(CORE - 1, paperH, CORE - 1);
     caps.forEach((c, i) => { c.position.y = (i ? 1 : -1) * (paperH / 2 + 3); });
     knobs.forEach((k, i) => { k.position.y = (i ? 1 : -1) * (paperH / 2 + 10); });
-    const s = p.seal.r * 2 * 0.98;
-    seal.scale.set(s, s, 1);
-    halo.scale.set(s * 1.06, s * 1.06, 1);
-    knot(p.seal.r + 6);
+    sealSets.forEach((set, i) => {
+      const c = p!.seals[i];
+      set.seal.visible = set.halo.visible = set.rope.visible = !!c;
+      if (!c) return;
+      const s = c.r * 2 * 0.98;
+      set.seal.scale.set(s, s, 1);
+      set.halo.scale.set(s * 1.06, s * 1.06, 1);
+      knot(set.rope, set.ropeMat, c.r + 6);
+    });
     laid = -1;
     draw(performance.now() / 1000);
   };
@@ -299,28 +321,33 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
     caps.forEach((c) => c.scale.set(outer + 2, 6, outer + 2));
     knobs.forEach((k) => k.scale.set(CORE * 0.9, 10, CORE * 0.9));
 
-    // The seal, and the links in its heart, show once the roll has passed it.
-    const sx = x0 + p.seal.x, sy = h / 2 - p.seal.y;
-    const clear = clamp((shown - (w - p.seal.x + p.seal.r)) / 60);
-    seal.position.set(sx, sy, 0.6);
-    halo.position.set(sx, sy, 0.4);
-    rope.position.set(sx, sy, 0);
-    ropeMat.opacity = clear;
-    rope.visible = clear > 0;
-    sealMat.opacity = clear;
-    haloMat.opacity = clear * 0.8;
-    glowLight.position.set(sx, sy, p.seal.r * 0.8);
-    glowLight.intensity = clear * 2.6;
+    // Each seal, and the row of links, shows once the roll has passed it.
+    // A wide row of links may only be passed as the last of the paper is laid, so it is fully shown by then.
+    const passed = (c: Circle) => clamp((shown - Math.min(w - c.x + c.r, w - 60)) / 60);
+    p.seals.forEach((c, i) => {
+      const set = sealSets[i], clear = passed(c);
+      const sx = x0 + c.x, sy = h / 2 - c.y;
+      set.seal.position.set(sx, sy, 0.6);
+      set.halo.position.set(sx, sy, 0.4);
+      set.rope.position.set(sx, sy, 0);
+      set.ropeMat.opacity = clear;
+      set.rope.visible = clear > 0;
+      set.sealMat.opacity = clear;
+      set.haloMat.opacity = clear * 0.8;
+    });
 
-    const show = clear;
+    const show = passed(p.hub);
+    const hx = x0 + p.hub.x, hy = h / 2 - p.hub.y;
+    glowLight.position.set(hx, hy, p.hub.rh * 1.6);
+    glowLight.intensity = show * 2.6;
     overlay.style.opacity = String(show);
     overlay.style.pointerEvents = show > 0.9 ? 'auto' : 'none';
     overlay.toggleAttribute('inert', show < 0.9);
-    anchor.set(sx, sy, 1);
+    anchor.set(hx, hy, 1);
   };
 
   const place = () => {
-    // Pin the links to the seal's heart, wherever the pointer's tilt has carried it.
+    // Pin the row of links to the middle of the paper, wherever the pointer's tilt has carried it.
     rig.updateMatrixWorld();
     const v = anchor.clone().applyMatrix4(rig.matrixWorld).project(camera);
     overlay.style.left = `${((v.x + 1) / 2) * host.clientWidth}px`;
@@ -338,7 +365,8 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
     if (!still) {
       open += (target - open) * 0.09;
       if (Math.abs(target - open) < 0.0005) open = target;
-      seal.rotation.z = halo.rotation.z = -t * ((Math.PI * 2) / 40);
+      // The seals turn against each other.
+      sealSets.forEach((s, i) => { s.seal.rotation.z = s.halo.rotation.z = (i ? 1 : -1) * t * ((Math.PI * 2) / 40); });
       tilt.x += (tilt.tx - tilt.x) * 0.06;
       tilt.y += (tilt.ty - tilt.y) * 0.06;
       rig.rotation.set(TILT + tilt.x, tilt.y, 0);
@@ -412,7 +440,7 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
       host.removeEventListener('pointermove', onPointer);
       host.removeEventListener('pointerleave', onLeave);
       scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-      [faceMat, backMat, capMat, knobMat, sealMat, haloMat, ropeMat].forEach((m) => { m.map?.dispose(); m.dispose(); });
+      [faceMat, backMat, capMat, knobMat, ...sealSets.flatMap((s) => [s.sealMat, s.haloMat, s.ropeMat])].forEach((m) => { m.map?.dispose(); m.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
     },

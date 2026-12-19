@@ -1,4 +1,5 @@
 import { socials, type Social } from '../content';
+import { spikes } from '../lib/sealShape';
 
 // Lucide no longer carries brand marks, so these are the brands' own outlines.
 const PATHS: Record<Social, string> = {
@@ -12,14 +13,12 @@ const PATHS: Record<Social, string> = {
 const LOOK = {
   plain: 'size-12 rounded-[2px] border border-maroon text-ash hover:border-phantom hover:text-phantom hover:shadow-[0_0_24px_-4px_rgb(166_108_255/0.8)]',
   large: 'size-16 rounded-2xl border border-phantom/15 bg-chakra/25 text-ash/80 backdrop-blur-sm hover:border-phantom hover:text-phantom hover:shadow-[0_0_24px_-4px_rgb(166_108_255/0.8)]',
-  // In the heart of the footer seal: solid discs in a row on a dark pill, so they stand apart from the seal's line work.
-  ink: 'size-12 rounded-full border-2 border-phantom bg-phantom text-void shadow-[0_0_18px_-2px_rgb(166_108_255/0.7)] hover:scale-110 hover:border-ghost hover:bg-ghost hover:shadow-[0_0_28px_0_rgb(166_108_255/0.9)]',
 };
 
-export default function SocialLinks({ className = '', large = false, ink = false }: { className?: string; large?: boolean; ink?: boolean }) {
-  const look = ink ? LOOK.ink : large ? LOOK.large : LOOK.plain;
+export default function SocialLinks({ className = '', large = false }: { className?: string; large?: boolean }) {
+  const look = large ? LOOK.large : LOOK.plain;
   return (
-    <ul className={`flex ${ink ? 'flex-nowrap gap-3 rounded-full border border-phantom/40 bg-void/85 p-2' : large ? 'flex-wrap gap-4' : 'flex-wrap gap-3'} ${className}`}>
+    <ul className={`flex ${large ? 'flex-wrap gap-4' : 'flex-wrap gap-3'} ${className}`}>
       {socials.filter((s) => s.href).map(({ name, href }) => (
         <li key={name}>
           <a
@@ -30,7 +29,48 @@ export default function SocialLinks({ className = '', large = false, ink = false
             title={name}
             className={`grid place-items-center transition duration-300 ${look}`}
           >
-            <svg viewBox="0 0 24 24" fill="currentColor" className={large || ink ? 'size-7' : 'size-5'} aria-hidden="true"><path d={PATHS[name]} /></svg>
+            <svg viewBox="0 0 24 24" fill="currentColor" className={large ? 'size-7' : 'size-5'} aria-hidden="true"><path d={PATHS[name]} /></svg>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A small seal behind each link: a dark disc with a rim, and the seal's spikes round it. */
+function LinkSeal({ className }: { className: string }) {
+  return (
+    <svg viewBox="-100 -100 200 200" aria-hidden="true" className={`absolute inset-0 size-full drop-shadow-[0_0_10px_rgb(166_108_255/0.45)] ${className}`}>
+      <circle r="98" fill="#0f0c13" fillOpacity="0.94" stroke="#a66cff" strokeOpacity="0.55" strokeWidth="2" />
+      <circle r="91" fill="none" stroke="#6e0b1f" strokeWidth="4" />
+      <g fill="#a66cff" fillOpacity="0.45" transform="scale(0.45)">
+        {spikes.map((d, i) => <path key={i} d={d} transform={`rotate(${22.5 + i * 45})`} />)}
+      </g>
+      <circle r="58" fill="none" stroke="#a66cff" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="3 5" />
+    </svg>
+  );
+}
+
+/**
+ * The links in a row, each in a turning seal of its own, all the same size. Only the seal turns
+ * (neighbours in opposite directions); the link in its heart holds still, so it is easy to hit.
+ * The links are at least 44px across.
+ */
+export function SocialSeals({ className = '' }: { className?: string }) {
+  return (
+    <ul className={`flex items-center gap-2.5 sm:gap-12 md:gap-16 lg:gap-24 ${className}`}>
+      {socials.filter((s) => s.href).map(({ name, href }, i) => (
+        <li key={name} className="relative grid size-13 shrink-0 place-items-center md:size-28 lg:size-34">
+          <LinkSeal className={i % 2 ? 'animate-[turn_30s_linear_infinite_reverse]' : 'animate-[turn_30s_linear_infinite]'} />
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Sandesh on ${name}`}
+            title={name}
+            className="relative grid size-11 place-items-center rounded-full border-2 border-phantom bg-phantom text-void shadow-[0_0_16px_-2px_rgb(166_108_255/0.7)] transition-[background-color,border-color,box-shadow,scale] duration-300 hover:scale-110 hover:border-ghost hover:bg-ghost hover:shadow-[0_0_28px_0_rgb(166_108_255/0.9)] focus-visible:scale-110 md:size-15 lg:size-17"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="size-6 md:size-8 lg:size-9" aria-hidden="true"><path d={PATHS[name]} /></svg>
           </a>
         </li>
       ))}
