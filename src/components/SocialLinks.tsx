@@ -12,14 +12,14 @@ const PATHS: Record<Social, string> = {
 const LOOK = {
   plain: 'size-12 rounded-[2px] border border-maroon text-ash hover:border-phantom hover:text-phantom hover:shadow-[0_0_24px_-4px_rgb(166_108_255/0.8)]',
   large: 'size-16 rounded-2xl border border-phantom/15 bg-chakra/25 text-ash/80 backdrop-blur-sm hover:border-phantom hover:text-phantom hover:shadow-[0_0_24px_-4px_rgb(166_108_255/0.8)]',
-  // In the heart of the footer seal: solid discs, so they stand apart from the seal's line work.
-  ink: 'size-14 rounded-full border-2 border-phantom bg-phantom text-void shadow-[0_0_18px_-2px_rgb(166_108_255/0.7)] hover:scale-110 hover:border-ghost hover:bg-ghost hover:shadow-[0_0_28px_0_rgb(166_108_255/0.9)]',
+  // In the heart of the footer seal: solid discs in a row on a dark pill, so they stand apart from the seal's line work.
+  ink: 'size-12 rounded-full border-2 border-phantom bg-phantom text-void shadow-[0_0_18px_-2px_rgb(166_108_255/0.7)] hover:scale-110 hover:border-ghost hover:bg-ghost hover:shadow-[0_0_28px_0_rgb(166_108_255/0.9)]',
 };
 
 export default function SocialLinks({ className = '', large = false, ink = false }: { className?: string; large?: boolean; ink?: boolean }) {
   const look = ink ? LOOK.ink : large ? LOOK.large : LOOK.plain;
   return (
-    <ul className={`flex flex-wrap ${ink ? 'gap-2' : large ? 'gap-4' : 'gap-3'} ${className}`}>
+    <ul className={`flex ${ink ? 'flex-nowrap gap-3 rounded-full border border-phantom/40 bg-void/85 p-2' : large ? 'flex-wrap gap-4' : 'flex-wrap gap-3'} ${className}`}>
       {socials.filter((s) => s.href).map(({ name, href }) => (
         <li key={name}>
           <a

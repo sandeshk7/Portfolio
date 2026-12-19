@@ -38,7 +38,7 @@ export const HEART = 0.55;
 /** Where things sit on the paper, in px from its top-left corner: the seal in the middle, as large as the borders allow. */
 function plan(w: number, h: number): Plan {
   // Room inside the borders for the rope that binds the seal, as well as the seal itself.
-  const r = Math.min(h / 2 - BORDER - 24, w * 0.4);
+  const r = Math.min(h / 2 - BORDER - 24, w * 0.46);
   return { w, h, seal: { x: w / 2, y: h / 2, r } };
 }
 
@@ -76,7 +76,8 @@ function paintPaper(p: Plan, scale: number) {
     g.translate(seal.x, seal.y);
     g.rotate(a);
     // Alternate rays start a little further out, as a brush would leave them.
-    for (let d = seal.r + 16 + (i % 2) * size, n = 0; d < reach; d += size * 1.15, n++) {
+    // They start clear of the rope round the seal, so the two never overlap.
+    for (let d = seal.r + 30 + (i % 2) * size, n = 0; d < reach; d += size * 1.15, n++) {
       g.save();
       g.translate(d, 0);
       g.rotate(Math.PI / 2);
@@ -104,7 +105,7 @@ function paintPaper(p: Plan, scale: number) {
   return c;
 }
 
-/** The seal, drawn from the same spike outlines as the intro, with a ring of script, round an open heart for the links. */
+/** The seal, drawn from the same spike outlines as the intro (which are themselves script) round an open heart for the links. No separate ring of script: it would sit on top of the spikes. */
 function paintSeal(px: number, blur = 0) {
   const c = document.createElement('canvas');
   c.width = c.height = px;
@@ -124,15 +125,6 @@ function paintSeal(px: number, blur = 0) {
     g.save();
     g.rotate(((22.5 + i * 45) * Math.PI) / 180);
     g.fill(new Path2D(d));
-    g.restore();
-  });
-  const ring = Array.from({ length: 40 }, (_, i) => SCRIPT[(i * 7) % SCRIPT.length]);
-  g.textAlign = 'center';
-  g.font = `900 19px ${FONT}`;
-  ring.forEach((ch, i) => {
-    g.save();
-    g.rotate((i / ring.length) * Math.PI * 2);
-    g.fillText(ch, 0, -146);
     g.restore();
   });
   return c;
@@ -253,9 +245,10 @@ export function mountScrollScene(host: HTMLElement, overlay: HTMLElement): Scrol
     const paperW = w - 2 * Math.min(28, w * 0.04) - CORE * 4, paperH = h * 0.8;
     // The links sit in the seal's heart, so the overlay is scaled to fit that circle once it is measured.
     p = plan(paperW, paperH);
-    // The icons are round, so the corners of their block can reach the ring without them touching it.
-    const fit = (p.seal.r * HEART * 2 * 1.04) / Math.hypot(overlay.offsetWidth, overlay.offsetHeight);
-    overlay.style.scale = String(Math.min(1.8, fit));
+    // The pill of links is scaled to span the heart's width; its round ends keep it inside the ring.
+    // It stays inside the heart, clear of the spikes, down to half size; only on the narrowest phones does it reach past.
+    const fit = (p.seal.r * HEART * 2 * 0.98) / overlay.offsetWidth;
+    overlay.style.scale = String(Math.min(1.2, Math.max(0.5, fit)));
     faceMat.map?.dispose();
     faceMat.map = texture(paintPaper(p, Math.min(devicePixelRatio, 2)));
     faceMat.needsUpdate = true;

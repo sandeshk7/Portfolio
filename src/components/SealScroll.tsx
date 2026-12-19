@@ -83,8 +83,8 @@ export default function SealScroll({ children }: { children: ReactNode }) {
 
   return (
     <div ref={host} className="relative mx-auto h-[24rem] w-full max-w-6xl md:h-[26rem] lg:h-[30rem]">
-      {/* Two links to a row, in the seal's heart. The scene places, scales and shows it once the seal is unrolled. */}
-      <div ref={overlay} inert className="absolute left-1/2 top-1/2 w-max max-w-[7.5rem] -translate-x-1/2 -translate-y-1/2 opacity-0">
+      {/* The links in one straight row across the seal's heart. The scene places, scales and shows it once the seal is unrolled. */}
+      <div ref={overlay} inert className="absolute left-1/2 top-1/2 w-max -translate-x-1/2 -translate-y-1/2 opacity-0">
         {children}
       </div>
     </div>
