@@ -36,10 +36,14 @@ export default function About() {
             </div>
             <blockquote className="mt-10 text-balance text-2xl leading-snug text-phantom sm:text-3xl">{about.philosophy}</blockquote>
             <dl className="mt-10 grid gap-x-8 border-t border-maroon sm:grid-cols-3">
-              {about.facts.map(([term, value]) => (
+              {about.facts.map(([term, value, href]) => (
                 <div key={term} className="border-b border-maroon py-4 sm:border-0">
                   <dt className="text-sm text-ash">{term}</dt>
-                  <dd className="font-semibold">{value}</dd>
+                  <dd className="font-semibold">
+                    {href ? (
+                      <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-phantom/50 underline-offset-4 transition-colors hover:text-phantom hover:decoration-phantom">{value}</a>
+                    ) : value}
+                  </dd>
                 </div>
               ))}
             </dl>

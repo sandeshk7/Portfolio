@@ -44,11 +44,12 @@ export const about = {
     'I am a prototyping and systems developer at Aparajit Works and an electronics engineering undergraduate. I also build the software side, from embedded code to web interfaces like this one.',
   ],
   philosophy: 'Even in the darkest shadow, creativity never dies.',
+  /** Label, value, and an optional link for the value. */
   facts: [
     ['Role', 'Prototyping & Systems Developer'],
-    ['Team', 'Aparajit Works, Nepal'],
+    ['Team', 'Aparajit Works, Nepal', 'https://aparajitworks.com/'],
     ['Studying', 'Electronics engineering'],
-  ],
+  ] as [string, string, string?][],
 };
 
 export interface Nature {
