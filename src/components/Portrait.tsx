@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { animate, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { animate, motion, useInView, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { useCalm } from '../lib/motion';
 import { profile } from '../content';
 import Seal from './Seal';
 
@@ -30,7 +31,7 @@ export default function Portrait() {
   const irises = useRef<(SVGGElement | null)[]>([]);
   const lids = useRef<(SVGGElement | null)[]>([]);
   const seen = useInView(frame);
-  const still = useReducedMotion();
+  const still = useCalm();
 
   // Where it is looking, -1 to 1 each way.
   const lookX = useMotionValue(0), lookY = useMotionValue(0);

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { calm } from '../lib/motion';
 
 const COLOURS = ['#e32636', '#a66cff', '#99919f', '#b5122a'];
 
@@ -8,7 +9,6 @@ export default function Particles() {
 
   useEffect(() => {
     const canvas = ref.current!, ctx = canvas.getContext('2d')!;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let width = 0, height = 0, frame = 0, last = 0;
     const make = (anywhere: boolean) => ({
       x: Math.random() * width,

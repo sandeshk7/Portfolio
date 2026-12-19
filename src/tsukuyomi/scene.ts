@@ -5,6 +5,7 @@
  * the visitor prefers reduced motion.
  */
 import { paintTree, soften } from './paint';
+import { calm } from '../lib/motion';
 
 const VERTEX = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
 
@@ -126,7 +127,6 @@ export function mountScene(canvas: HTMLCanvasElement, { presence = 1, centre }: 
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const art = paintTree(), soft = soften(art);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let at: Record<string, WebGLUniformLocation | null> = {};
 
   const setup = () => {

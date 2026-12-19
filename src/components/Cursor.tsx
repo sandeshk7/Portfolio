@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { useCalm } from '../lib/motion';
 
 /** Chakra light that trails the pointer: a small ring, and a wide glow on the page. */
 export default function Cursor() {
   const [active, setActive] = useState(false);
   const [hot, setHot] = useState(false);
+  const still = useCalm();
   const x = useMotionValue(-400), y = useMotionValue(-400);
   const ring = { stiffness: 420, damping: 34 }, glow = { stiffness: 70, damping: 22 };
   const rx = useSpring(x, ring), ry = useSpring(y, ring), gx = useSpring(x, glow), gy = useSpring(y, glow);
 
   useEffect(() => {
-    if (!matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches || still) {
+      setActive(false);
+      return;
+    }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       x.set(e.clientX);
@@ -20,7 +25,7 @@ export default function Cursor() {
     };
     addEventListener('pointermove', move, { passive: true });
     return () => removeEventListener('pointermove', move);
-  }, [x, y]);
+  }, [x, y, still]);
 
   if (!active) return null;
   return (
